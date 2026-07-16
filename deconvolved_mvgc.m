@@ -70,6 +70,7 @@ for ii = 1:nCond
         end
         subplot(nSessions,3,(ss*3)-2);
         [~,order] = sortrows(mean(coeffMatrixDF,2));
+        % plot cross-correlation matrix
         imagesc(coeffMatrixDF(order,order));
         axis equal;
         colorbar('Location','east');
@@ -89,6 +90,7 @@ for ii = 1:nCond
             sigCount(2,nn) = sum(coeffMatrixCa_P(nn,:)<0.05);
         end
         iscell = deconv{ii}.iscell(deconv{ii}.stats(:,3)==ss);
+        % mean proportion of cells each cell is connected to
         sigPercent(ss,1) = sum(sigCount(1,iscell==1)) / ((sum(iscell==1) * size(dF,1)) - sum(iscell==1));
         sigPercent(ss,2) = sum(sigCount(2,iscell==1)) / ((sum(iscell==1) * size(dF,1)) - sum(iscell==1));
         sigPercent(ss,3) = sum(sigCount(1,iscell==0)) / ((sum(iscell==0) * size(dF,1)) - sum(iscell==0));
@@ -104,13 +106,20 @@ for ii = 1:nCond
     meanConn{ii} = sigPercent;
 end
 
-
+%% Bar plots showing mean connectivity across sessions (mean of percent connectivity of each cell in a session)
+figure('Name','Mean connectivity %');
 if nCond > 2
-    figure('Name','Mean connectivity %');
     subplot(1,2,1);
     bar([mean(meanConn{1}(:,1)) mean(meanConn{1}(:,3)); mean(meanConn{2}(:,1))  mean(meanConn{2}(:,3)); mean(meanConn{3}(:,1)) mean(meanConn{3}(:,3))]);
     title('DF/F'); legend('Red cells','Non-red cells');
     subplot(1,2,2);
     bar([mean(meanConn{1}(:,2)) mean(meanConn{1}(:,4)); mean(meanConn{2}(:,2)) mean(meanConn{2}(:,4)) ; mean(meanConn{3}(:,2)) mean(meanConn{3}(:,4))]);
+    title('Predicted calcium traces'); legend('Red cells','Non-red cells');
+elseif nCond == 2
+    subplot(1,2,1);
+    bar([mean(meanConn{1}(:,1)) mean(meanConn{1}(:,3)); mean(meanConn{2}(:,1))  mean(meanConn{2}(:,3))]);
+    title('DF/F'); legend('Red cells','Non-red cells');
+    subplot(1,2,2);
+    bar([mean(meanConn{1}(:,2)) mean(meanConn{1}(:,4)); mean(meanConn{2}(:,2)) mean(meanConn{2}(:,4))]);
     title('Predicted calcium traces'); legend('Red cells','Non-red cells');
 end

@@ -57,27 +57,28 @@ for ii = 1:nCond
 
 end
 
-figure('Name','Mean bar plots');
-subplot(2,2,1);
-bar([nanmean(deconv{1}.dF(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.dF(deconv{1}.iscell==1,:),'all');...
-    nanmean(deconv{2}.dF(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.dF(deconv{2}.iscell==1,:),'all'); ...
-    nanmean(deconv{3}.dF(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.dF(deconv{3}.iscell==1,:),'all')]);
-title('DF/F');
-subplot(2,2,2);
-bar([nanmean(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
-    nanmean(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkN(deconv{2}.iscell==1),'all'); ...
-    nanmean(deconv{3}.spkN(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkN(deconv{3}.iscell==1),'all')]);
-title('Number of spikes');
-subplot(2,2,3);
-bar([nanmean(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
-    nanmean(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkRate(deconv{2}.iscell==1),'all'); ...
-    nanmean(deconv{3}.spkRate(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkRate(deconv{3}.iscell==1),'all')]);
-title('Firing rate (Hz)');
-subplot(2,2,4);
-bar([nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
-    nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all'); ...
-    nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==1,:),'all')]);
-title('Spike amplitude');
+if nCond > 2
+    figure('Name','Mean bar plots');
+    subplot(2,2,1);
+    bar([nanmean(deconv{1}.dF(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.dF(deconv{1}.iscell==1,:),'all');...
+        nanmean(deconv{2}.dF(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.dF(deconv{2}.iscell==1,:),'all'); ...
+        nanmean(deconv{3}.dF(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.dF(deconv{3}.iscell==1,:),'all')]);
+    title('DF/F');
+    subplot(2,2,2);
+    bar([nanmean(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
+        nanmean(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkN(deconv{2}.iscell==1),'all'); ...
+        nanmean(deconv{3}.spkN(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkN(deconv{3}.iscell==1),'all')]);
+    title('Number of spikes');
+    subplot(2,2,3);
+    bar([nanmean(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
+        nanmean(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkRate(deconv{2}.iscell==1),'all'); ...
+        nanmean(deconv{3}.spkRate(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkRate(deconv{3}.iscell==1),'all')]);
+    title('Firing rate (Hz)');
+    subplot(2,2,4);
+    bar([nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
+        nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all'); ...
+        nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==1,:),'all')]);
+    title('Spike amplitude');
 
 figure('Name','Median bar plots');
 subplot(2,2,1);
@@ -101,6 +102,44 @@ bar([nanmedian(newSpkN(deconv{1}.iscell==0,1),'all'), nanmedian(newSpkN(deconv{1
     nanmedian(newSpkN(deconv{3}.iscell==0,3),'all'), nanmedian(newSpkN(deconv{3}.iscell==1,3),'all')]);
 title('New spike number');
 
+elseif nCond == 2
+    
+    figure('Name','Mean bar plots');
+    subplot(2,2,1);
+    bar([nanmean(deconv{1}.dF(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.dF(deconv{1}.iscell==1,:),'all');...
+        nanmean(deconv{2}.dF(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.dF(deconv{2}.iscell==1,:),'all')]);
+    title('DF/F');
+    subplot(2,2,2);
+    bar([nanmean(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
+        nanmean(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkN(deconv{2}.iscell==1),'all')]);
+    title('Number of spikes');
+    subplot(2,2,3);
+    bar([nanmean(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
+        nanmean(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkRate(deconv{2}.iscell==1),'all')]);
+    title('Firing rate (Hz)');
+    subplot(2,2,4);
+    bar([nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
+        nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all')]);
+    title('Spike amplitude');
+
+    figure('Name','Median bar plots');
+    subplot(2,2,1);
+    bar([nanmedian(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
+        nanmedian(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkN(deconv{2}.iscell==1),'all')]);
+    title('Number of spikes');
+    subplot(2,2,2);
+    bar([nanmedian(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
+        nanmedian(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkRate(deconv{2}.iscell==1),'all')]);
+    title('Firing rate (Hz)');
+    subplot(2,2,3);
+    bar([nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
+        nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all')]);
+    title('Spike amplitude');
+    subplot(2,2,4);
+    bar([nanmedian(newSpkN(deconv{1}.iscell==0,1),'all'), nanmedian(newSpkN(deconv{1}.iscell==1,1),'all');...
+        nanmedian(newSpkN(deconv{2}.iscell==0,2),'all'), nanmedian(newSpkN(deconv{2}.iscell==1,2),'all')]);
+    title('New spike number');
+end
 
 %
 % for ii = 1:1

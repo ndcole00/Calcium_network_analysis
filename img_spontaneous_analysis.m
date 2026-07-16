@@ -20,7 +20,7 @@ f8 = figure('Name','Standard deviation histograms');
 
 
 if ~exist(directory)
-    directory = 'D:\Fatemeh\H9';
+    directory = 'D:\Fatemeh\TAU-infected\';
 end
 
 files = dir(directory);
@@ -43,82 +43,84 @@ for ii = 1:height(files)
         for session = 1:height(subfiles)
             currentFiles = dir(fullfile(subDirectory,subfiles(session).name));
             currentFiles = currentFiles(3:end);
-            if strcmp(currentFiles(1).name,'Fall.mat')
-                data = load(fullfile(subDirectory,subfiles(session).name,currentFiles(1).name));
-            end
-            % for cropping out cells with unusual deconvolved traces
-            if 0
-                maxSpikes = max(data.spks,[],2) > 10; % crop out cells with abnormal firing patterns
-                data.F(maxSpikes,:) = [];
-                data.Fneu(maxSpikes,:) = [];
-                data.spks(maxSpikes,:) = [];
-                data.iscell(maxSpikes,:) = [];
-            end
-            % store dF/F and iscell (red/non-red labelling)
-            temp_df = NaN(size(data.Fneu,1),length(timeWindow));
-            count = 0;
-            temp_stats = NaN(size(data.F,1),3);
-            for nn = 1:size(data.F,1)
-                temp_df(nn,:) = (data.F(nn,timeWindow)-data.Fneu(nn,timeWindow))./data.Fneu(nn,timeWindow);
-                %temp_df(nn,:) = (data.F(nn,timeWindow)-min(data.F(nn,timeWindow)))./min(data.F(nn,timeWindow));
-                sd(nn) = std(temp_df(nn,:));
-                %temp_df(nn,:) = detrend(temp_df(nn,:),0);
-                temp_df(nn,:) = detrend(temp_df(nn,:),2);
-                temp_df(nn,:) = temp_df(nn,:) - min(temp_df(nn,:),[],'all');
-                % store spatial / session information for later analysis
-                temp_stats(nn,1:2) = data.stat{nn}.med;
-                temp_stats(nn,3) = session;
-                %                 trace = (temp_df(nn,:));
-                %                 if mode(trace(1:200)) > (mode(trace(201:400)) + std(trace)*2) || mode(trace(1:200)) < (mode(trace(201:400)-  std(trace)*2))
-                %                     temp_df(nn,:) = NaN;
-                %                     count = count + 1;
-                %                 end
-                %                 if mode(trace(101:300)) > (mode(trace([1:100,301:400])) + std(trace)*2) || mode(trace(101:300)) < (mode(trace([1:100,301:400])-  std(trace)*2))
-                %                     temp_df(nn,:) = NaN;
-                %                     count = count + 1;
-                %                 end
-                if sd(nn) > 0.1
+            if length(currentFiles) > 0
+                if strcmp(currentFiles(1).name,'Fall.mat')
+                    data = load(fullfile(subDirectory,subfiles(session).name,currentFiles(1).name));
+                end
+                % for cropping out cells with unusual deconvolved traces
+                if 0
+                    maxSpikes = max(data.spks,[],2) > 10; % crop out cells with abnormal firing patterns
+                    data.F(maxSpikes,:) = [];
+                    data.Fneu(maxSpikes,:) = [];
+                    data.spks(maxSpikes,:) = [];
+                    data.iscell(maxSpikes,:) = [];
+                end
+                % store dF/F and iscell (red/non-red labelling)
+                temp_df = NaN(size(data.Fneu,1),length(timeWindow));
+                count = 0;
+                temp_stats = NaN(size(data.F,1),3);
+                for nn = 1:size(data.F,1)
+                    temp_df(nn,:) = (data.F(nn,timeWindow)-data.Fneu(nn,timeWindow))./data.Fneu(nn,timeWindow);
+                    %temp_df(nn,:) = (data.F(nn,timeWindow)-min(data.F(nn,timeWindow)))./min(data.F(nn,timeWindow));
+                    sd(nn) = std(temp_df(nn,:));
+                    %temp_df(nn,:) = detrend(temp_df(nn,:),0);
+                    temp_df(nn,:) = detrend(temp_df(nn,:),2);
+                    temp_df(nn,:) = temp_df(nn,:) - min(temp_df(nn,:),[],'all');
+                    % store spatial / session information for later analysis
+                    temp_stats(nn,1:2) = data.stat{nn}.med;
+                    temp_stats(nn,3) = session;
+                    %                 trace = (temp_df(nn,:));
+                    %                 if mode(trace(1:200)) > (mode(trace(201:400)) + std(trace)*2) || mode(trace(1:200)) < (mode(trace(201:400)-  std(trace)*2))
                     %                     temp_df(nn,:) = NaN;
-                end
-                %p1 = ranksum(temp_df(nn,1:200),temp_df(nn,201:400));
-                %p2 = ranksum(temp_df(nn,[1:100,301:400]),temp_df(nn,101:300));
-                %if p1 < 0.001 || p2 < 0.001
-                %temp_df(nn,:) = NaN;
-                %end
-                %temp_df(nn,:) = medfilt1(temp_df(nn,:));
-                %temp_df(nn,:) = temp_df(nn,:) - min(temp_df(nn,:),[],'all');
-            end
-            dF{ii} = [dF{ii};temp_df];
-            F{ii} = [F{ii};data.F(:,timeWindow)];
-            Fneu{ii} = [Fneu{ii};data.Fneu(:,timeWindow)];
-            std_dev{ii} = [std_dev{ii};sd'];
-            stats{ii} = [stats{ii};temp_stats];
-            iscell{ii} = [iscell{ii};data.iscell(:,1)];
-            deconv{ii} = [iscell{ii};data.spks(:,1)];
-            spksNorm = data.spks(:,timeWindow);
-            % normalise deconvolved data for making rastermaps later
-            itiN = NaN(size(spksNorm,1),2);
-            for nn = 1:size(spksNorm,1)
-                spksNorm(nn,:) = spksNorm(nn,:) / max(spksNorm(nn,:));
-                % calculate inter-spike-interval for each neuron
-                count = 0; iti = [];
-                for tIdx = 1:size(spksNorm,2)
-                    if spksNorm(nn,tIdx) == 0
-                        count = count + 1;
-                    elseif spksNorm(nn,tIdx) > 0 && count ~= 0
-                        iti = [iti;count];
-                        count = 0;
+                    %                     count = count + 1;
+                    %                 end
+                    %                 if mode(trace(101:300)) > (mode(trace([1:100,301:400])) + std(trace)*2) || mode(trace(101:300)) < (mode(trace([1:100,301:400])-  std(trace)*2))
+                    %                     temp_df(nn,:) = NaN;
+                    %                     count = count + 1;
+                    %                 end
+                    if sd(nn) > 0.1
+                        %                     temp_df(nn,:) = NaN;
                     end
+                    %p1 = ranksum(temp_df(nn,1:200),temp_df(nn,201:400));
+                    %p2 = ranksum(temp_df(nn,[1:100,301:400]),temp_df(nn,101:300));
+                    %if p1 < 0.001 || p2 < 0.001
+                    %temp_df(nn,:) = NaN;
+                    %end
+                    %temp_df(nn,:) = medfilt1(temp_df(nn,:));
+                    %temp_df(nn,:) = temp_df(nn,:) - min(temp_df(nn,:),[],'all');
                 end
-                iti = iti/params.f; % put iti in seconds
-                itiN(nn,1) = mean(iti);
-                itiN(nn,2) = std(iti);
+                dF{ii} = [dF{ii};temp_df];
+                F{ii} = [F{ii};data.F(:,timeWindow)];
+                Fneu{ii} = [Fneu{ii};data.Fneu(:,timeWindow)];
+                std_dev{ii} = [std_dev{ii};sd'];
+                stats{ii} = [stats{ii};temp_stats];
+                iscell{ii} = [iscell{ii};data.iscell(:,1)];
+                deconv{ii} = [iscell{ii};data.spks(:,1)];
+                spksNorm = data.spks(:,timeWindow);
+                % normalise deconvolved data for making rastermaps later
+                itiN = NaN(size(spksNorm,1),2);
+                for nn = 1:size(spksNorm,1)
+                    spksNorm(nn,:) = spksNorm(nn,:) / max(spksNorm(nn,:));
+                    % calculate inter-spike-interval for each neuron
+                    count = 0; iti = [];
+                    for tIdx = 1:size(spksNorm,2)
+                        if spksNorm(nn,tIdx) == 0
+                            count = count + 1;
+                        elseif spksNorm(nn,tIdx) > 0 && count ~= 0
+                            iti = [iti;count];
+                            count = 0;
+                        end
+                    end
+                    iti = iti/params.f; % put iti in seconds
+                    itiN(nn,1) = mean(iti);
+                    itiN(nn,2) = std(iti);
+                end
+                itiAll{ii} = [itiAll{ii};itiN];
+                spksNormAll{ii} = [spksNormAll{ii};spksNorm];
+                subCond{ii} = [subCond{ii};ones(size(spksNorm,1),1)*file];
+                condName{ii} = files(ii).name;
+                subCondName{ii}{file} = secondFiles(file).name;
             end
-            itiAll{ii} = [itiAll{ii};itiN];
-            spksNormAll{ii} = [spksNormAll{ii};spksNorm];
-            subCond{ii} = [subCond{ii};ones(size(spksNorm,1),1)*file];
-            condName{ii} = files(ii).name;
-            subCondName{ii}{file} = secondFiles(file).name;
         end
     end
 
@@ -216,6 +218,7 @@ for ii = 1:height(files)
     title(condNames{ii});
 
     % plot mean F bars
+    set(0,"CurrentFigure",f5);
     if nCond > 2
         set(0,"CurrentFigure",f5);
         subplot(1,3,1);
@@ -236,6 +239,20 @@ for ii = 1:height(files)
             nanmean(dF{3}(iscell{3}==0,:),'all'),nanmean(dF{3}(iscell{3}==1,:),'all')]);
         xticklabels(condNames);
         title('DF/F');
+    elseif nCond == 2
+        subplot(1,3,1);
+        bar([mean(F{1}(iscell{1}==0,:),'all'),mean(F{1}(iscell{1}==1,:),'all');...
+            mean(F{2}(iscell{2}==0,:),'all'),mean(F{2}(iscell{2}==1,:),'all')]);
+        xticklabels(condNames);
+        title('Raw F');
+        subplot(1,3,2);
+        bar([mean(Fneu{1}(iscell{1}==0,:),'all'),mean(Fneu{1}(iscell{1}==1,:),'all');...
+            mean(Fneu{2}(iscell{2}==0,:),'all'),mean(Fneu{2}(iscell{2}==1,:),'all')]);
+        xticklabels(condNames);
+        title('Fneu');
+        subplot(1,3,3);
+        bar([nanmean(dF{1}(iscell{1}==0,:),'all'),nanmean(dF{1}(iscell{1}==1,:),'all');...
+            nanmean(dF{2}(iscell{2}==0,:),'all'),nanmean(dF{2}(iscell{2}==1,:),'all')]);
     end
 
     % plot example 20 cells from each condition

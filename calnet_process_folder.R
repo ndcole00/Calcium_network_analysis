@@ -3,13 +3,13 @@
 library(CalNetExploreR)
 library(ggpubr)
 
-dataFolder <- 'D:\\Fatemeh\\H9_analysis\\All_timepoints\\'
+dataFolder <- 'D:\\Fatemeh\\H9_analysis\\100-501_timepoints\\'
 files <- list.files(dataFolder,pattern="cellInfo")
 colNames = c("top5pc_variance","top1pc_variance","clustering_coefficient","global_efficiency","total_connections_labeled_to_unlabeled","total_possible_connections_labeled_to_unlabeled",
              "proportion_labeled_to_unlabeled","total_connections_labeled_to_labeled","total_possible_connections_labeled_to_labeled","proportion_labeled_to_labeled","sd_event_frequency_per_min",
              "mean_event_frequency_per_min","condition_ID","session_ID")
 
-collectedResults = data.frame(matrix(nrow=length(files)-3,ncol=length(colNames)))
+collectedResults = data.frame(matrix(nrow=length(files),ncol=length(colNames)))
 colnames(collectedResults) = colNames
 
 frame_rate <- 1.6666666
@@ -26,6 +26,7 @@ for (ii in 1:length(files)){
   condN = as.numeric(substr(files[ii],14,14))
   subN = as.numeric(substr(files[ii],23,23))
   sessN = as.numeric(substr(files[ii],32,32))
+  if (!is.nan(subN) & !is.nan(sessN)){
   colnames(coordinates)[3] <- "Cell"
   coordinates$Label[coordinates$Label==0] = "FALSE"
   coordinates$Label[coordinates$Label==1] = "TRUE"
@@ -48,6 +49,8 @@ for (ii in 1:length(files)){
   pca_result <- pca(calcium_matrix = results$normalized_matrix, binarize = TRUE, plot = TRUE)
   ggsave(plot=pca_result,file=sprintf('%spca_plot_cond%d_subCond%d_sess%d.svg',dataFolder,condN,subN,sessN))
   
+  
+  
   collectedResults$top5pc_variance[count] <- results$top5pc_variance
   collectedResults$top1pc_variance[count] <- pca_result@data$eig[1]
   collectedResults$clustering_coefficient[count] <- results$clustering_coefficient
@@ -62,6 +65,8 @@ for (ii in 1:length(files)){
   collectedResults$total_possible_connections_labeled_to_unlabeled[count] <- results$total_possible_connections_labeled_to_unlabeled
   collectedResults$condition_ID[count] <- condN
   collectedResults$session_ID[count] <- sessN
+  collectedResults$subCondition_ID[count] <- subN
+  
   
   connections = numeric()
   for (nn in 1:length(results$network)){
@@ -74,10 +79,11 @@ for (ii in 1:length(files)){
   
   count = count + 1
   }
+  }
 }
 
 collectedResults$top4pc_diff <- collectedResults$top5pc_variance - collectedResults$top1pc_variance
-write.csv('CollectedResults.csv',collectedResults)
+write.csv(file=sprintf('%s\\collectedResults.csv',dataFolder),collectedResults)
 
 #compare_conds <- list(c(1,2),c(2,3),c(1,3))
 collectedResults <- subset(collectedResults,!is.na(session_ID))
@@ -89,27 +95,35 @@ ggboxplot(collectedResults, x="condition_ID",y='top5pc_variance',
 
 ggboxplot(collectedResults, x="condition_ID",y='top1pc_variance',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
+
+ggboxplot(collectedResults, x="condition_ID",y='clustering_coefficient',
+          color = "condition_ID" , palette = "jco") +
+  stat_compare_means(comparisons = compare_conds)
+
+ggboxplot(collectedResults, x="condition_ID",y='global_efficiency',
+          color = "condition_ID" , palette = "jco") +
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='proportion_labeled_to_labeled',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='mean_event_frequency_per_min',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='sd_event_frequency_per_min',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='top4pc_diff',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='nonredConnectivity',
           color = "condition_ID" , palette = "jco") +
-  stat_compare_means(comparisons = compare_conds) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = compare_conds)
 
 ggboxplot(collectedResults, x="condition_ID",y='redConnectivity',
           color = "condition_ID" , palette = "jco") +
