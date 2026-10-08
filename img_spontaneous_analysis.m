@@ -4,9 +4,9 @@ arguments
     directory string = ''
 end
 
-timeWindow = 100:501; % time window (in frames) to use - 1:601 is the default
-params.f = 1.666; % imaging rate (Hz)
-params.g = 0.6; % time constant (s)
+timeWindow = 100:580; % time window (in frames) to use - 1:601 is the default
+params.f = 2; % imaging rate (Hz)
+params.g = 0.5; % time constant (s)
 params.Nsamples = 400; % number of iterations to perform
 
 f1 = figure('Name','Inter-spike-interval histograms');
@@ -22,11 +22,11 @@ f8 = figure('Name','Standard deviation histograms');
 if ~exist(directory)
     directory = 'D:\Fatemeh\TAU-infected\';
 end
-
 files = dir(directory);
 files = files(3:end);
 nCond = height(files);
 stats = cell(nCond,1); subCond = cell(nCond,1); dF = cell(nCond,1); iscell = cell(nCond,1); itiAll = cell(nCond,1); spksNormAll = cell(nCond,1); F = cell(nCond,1); Fneu = cell(nCond,1); newDeconv =  cell(nCond,1); deconv =  cell(nCond,1);std_dev = cell(nCond,1);
+oldDeconv = cell(nCond,1);
 condNames = cell(height(files),1);
 % cycle through different condition folders
 for ii = 1:height(files)
@@ -34,6 +34,7 @@ for ii = 1:height(files)
     currentDirectory = fullfile(directory,files(ii).name);
     secondFiles = dir(fullfile(directory,files(ii).name));
     secondFiles = secondFiles(3:end);
+    subCondName{ii} = cell(height(secondFiles),1);
     % cycle through sub-condition folders
     for file = 1:height(secondFiles)
         subDirectory = fullfile(currentDirectory,secondFiles(file).name);
@@ -46,6 +47,8 @@ for ii = 1:height(files)
             if length(currentFiles) > 0
                 if strcmp(currentFiles(1).name,'Fall.mat')
                     data = load(fullfile(subDirectory,subfiles(session).name,currentFiles(1).name));
+                else
+                    continue;
                 end
                 % for cropping out cells with unusual deconvolved traces
                 if 0
@@ -57,15 +60,16 @@ for ii = 1:height(files)
                 end
                 % store dF/F and iscell (red/non-red labelling)
                 temp_df = NaN(size(data.Fneu,1),length(timeWindow));
-                count = 0;
                 temp_stats = NaN(size(data.F,1),3);
                 for nn = 1:size(data.F,1)
-                    temp_df(nn,:) = (data.F(nn,timeWindow)-data.Fneu(nn,timeWindow))./data.Fneu(nn,timeWindow);
-                    %temp_df(nn,:) = (data.F(nn,timeWindow)-min(data.F(nn,timeWindow)))./min(data.F(nn,timeWindow));
-                    sd(nn) = std(temp_df(nn,:));
+                    temp_trace = (data.F(nn,:)-data.Fneu(nn,:))./data.Fneu(nn,:);
+                    %temp_trace = data.F(nn,:) - 0.7 * data.Fneu(nn,:); % how suite2p does it
+                    temp_df(nn,:) = (data.F(nn,timeWindow)-min(data.F(nn,timeWindow)))./min(data.F(nn,timeWindow));
+                    sd(nn) = std(temp_trace);
                     %temp_df(nn,:) = detrend(temp_df(nn,:),0);
-                    temp_df(nn,:) = detrend(temp_df(nn,:),2);
-                    temp_df(nn,:) = temp_df(nn,:) - min(temp_df(nn,:),[],'all');
+                    temp_trace = detrend(temp_trace,2);
+                    temp_trace = temp_trace - min(temp_trace,[],'all');
+                    temp_df(nn,:) = temp_trace(timeWindow);
                     % store spatial / session information for later analysis
                     temp_stats(nn,1:2) = data.stat{nn}.med;
                     temp_stats(nn,3) = session;
@@ -92,6 +96,7 @@ for ii = 1:height(files)
                 dF{ii} = [dF{ii};temp_df];
                 F{ii} = [F{ii};data.F(:,timeWindow)];
                 Fneu{ii} = [Fneu{ii};data.Fneu(:,timeWindow)];
+                oldDeconv{ii} = [oldDeconv{ii};data.spks];
                 std_dev{ii} = [std_dev{ii};sd'];
                 stats{ii} = [stats{ii};temp_stats];
                 iscell{ii} = [iscell{ii};data.iscell(:,1)];
@@ -301,11 +306,13 @@ for ii = 1:height(files)
         legend({'Red cells','Red cells median','Non-red cells','Non-red cells median'});
     end
     title(condNames{ii});
-
-    if ii == 2
-        a = 1;
+    xlim([0 0.4]);
+    
+    if size(dF{ii},1) < 1000
+        fprintf('\nProcessing neuron %3.0f of %d...',001,size(dF{ii},1));
+    else
+        fprintf('\nProcessing neuron %4.0f of %d...',0001,size(dF{ii},1));
     end
-    fprintf('\nProcessing neuron %4.0f of %d...',0001,size(dF{ii},1));
     for nn = 1:size(dF{ii},1)
         try
             spiking = cont_ca_sampler(dF{ii}(nn,:),params);
@@ -341,7 +348,11 @@ for ii = 1:height(files)
             newDeconv{ii}.spkVariation(nn) = NaN;
             newDeconv{ii}.predTrace(nn,:) = NaN;
         end
-        fprintf('\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b%4.0f of %d...',nn,size(dF{ii},1));
+        if size(dF{ii},1) < 1000
+            fprintf('\b\b\b\b\b\b\b\b\b\b\b\b\b%3.0f of %d...',nn,size(dF{ii},1));
+        else
+            fprintf('\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b%4.0f of %d...',nn,size(dF{ii},1));
+        end
     end
     newDeconv{ii}.iscell = iscell{ii};
     newDeconv{ii}.dF = dF{ii};
@@ -349,6 +360,7 @@ for ii = 1:height(files)
     newDeconv{ii}.subCond = subCond{ii};
     newDeconv{ii}.condName = condName{ii};
     newDeconv{ii}.subCondName = subCondName{ii};
+    newDeconv{ii}.oldDeconv = oldDeconv{ii};
     fprintf('done!');
 
 

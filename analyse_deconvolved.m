@@ -6,26 +6,12 @@ end
 
 nCond = length(deconv);
 
-
+%% Recalculate spike times, remove empty cells
 for ii = 1:nCond
-    if ii == 1
-        cells_to_remove = [22, 55, 86, 100, 133, 140, 161, 179, 181, 189, 209, 238, 253, 272, 387];
-    elseif ii == 2
-        cells_to_remove = [13, 20, 21, 112, 138, 166,184, 258, 279, 291, 352, 356, 364, 388, 423, 437, 439, 448];
-    elseif ii == 3
-        cells_to_remove = [10 81 160 165 222 253 261 275 279 282 292, 323, 325, 333];
-    end
-    deconv{ii}.spkN(cells_to_remove) = NaN;
-    deconv{ii}.predTrace(cells_to_remove,:) = NaN;
-    deconv{ii}.dF(cells_to_remove,:) = NaN;
-    deconv{ii}.spkAmplitude(cells_to_remove,:) = NaN;
     for nn = 1:size(deconv{ii}.dF,1)
         ISI{ii}(nn) = mean(diff(deconv{ii}.spkTimes{nn})) * 0.6;
         ISI_std{ii}(nn) = std(diff(deconv{ii}.spkTimes{nn})) * 0.6;
         spkN(nn,ii) = length(deconv{ii}.spkTimes{nn});
-        if any(nn==cells_to_remove)
-            deconv{ii}.spkTimes{nn} = NaN;
-        end
         if spkN(nn,ii) > 0
             deconv{ii}.spkTimes{nn} = sort(deconv{ii}.spkTimes{nn});
             newSpikes = deconv{ii}.spkTimes{nn}(1);
@@ -38,9 +24,10 @@ for ii = 1:nCond
         deconv{ii}.newSpikes{nn} = newSpikes;
         newSpkN(nn,ii) = length(deconv{ii}.newSpikes{nn});
     end
+    condLabels{ii} = deconv{ii}.condName;
 end
 
-
+%% Example traces
 figure('Name','Example DF/F traces');
 for ii = 1:nCond
     subplot(1,nCond,ii);
@@ -54,92 +41,91 @@ for ii = 1:nCond
         end
         hold on;
     end
-
+end
+figure('Name','Example predicted calcium traces');
+for ii = 1:nCond
+    subplot(1,nCond,ii);
+    avDF = nanmean(deconv{ii}.predTrace,2);
+    [~,cells] = sortrows(avDF,'descend');
+    for i = 1:40
+        if deconv{ii}.iscell(cells(i)) == 0
+            plot(deconv{ii}.predTrace(cells(i),:)/max(deconv{ii}.predTrace(cells(i),:))+i,'k');
+        else
+            plot(deconv{ii}.predTrace(cells(i),:)/max(deconv{ii}.predTrace(cells(i),:))+i,'r');
+        end
+        hold on;
+    end
 end
 
-if nCond > 2
-    figure('Name','Mean bar plots');
-    subplot(2,2,1);
-    bar([nanmean(deconv{1}.dF(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.dF(deconv{1}.iscell==1,:),'all');...
-        nanmean(deconv{2}.dF(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.dF(deconv{2}.iscell==1,:),'all'); ...
-        nanmean(deconv{3}.dF(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.dF(deconv{3}.iscell==1,:),'all')]);
-    title('DF/F');
-    subplot(2,2,2);
-    bar([nanmean(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
-        nanmean(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkN(deconv{2}.iscell==1),'all'); ...
-        nanmean(deconv{3}.spkN(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkN(deconv{3}.iscell==1),'all')]);
-    title('Number of spikes');
-    subplot(2,2,3);
-    bar([nanmean(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
-        nanmean(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkRate(deconv{2}.iscell==1),'all'); ...
-        nanmean(deconv{3}.spkRate(deconv{3}.iscell==0),'all'), nanmean(deconv{3}.spkRate(deconv{3}.iscell==1),'all')]);
-    title('Firing rate (Hz)');
-    subplot(2,2,4);
-    bar([nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
-        nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all'); ...
-        nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==0,:),'all'), nanmean(deconv{3}.spkAmplitude(deconv{3}.iscell==1,:),'all')]);
-    title('Spike amplitude');
+figure('Name','Mean bar plots');
+yData = NaN(nCond,2);
+subplot(2,2,1);
+for ii = 1:nCond
+    yData(ii,1) = nanmean(deconv{ii}.dF(deconv{ii}.iscell==0,:),'all');
+    yData(ii,2) = nanmean(deconv{ii}.dF(deconv{ii}.iscell==1,:),'all');
+end
+bar(yData);
+title('DF/F');
+xticklabels(condLabels);
+subplot(2,2,2);
+for ii = 1:nCond
+    yData(ii,1) = nanmean(deconv{ii}.spkN(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmean(deconv{ii}.spkN(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+title('Number of spikes');
+xticklabels(condLabels);
+subplot(2,2,3);
+for ii = 1:nCond
+    yData(ii,1) = nanmean(deconv{ii}.spkRate(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmean(deconv{ii}.spkRate(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+title('Firing rate (Hz)');
+xticklabels(condLabels);
+subplot(2,2,4);
+for ii = 1:nCond
+    yData(ii,1) = nanmean(deconv{ii}.spkAmplitude(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmean(deconv{ii}.spkAmplitude(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+title('Spike amplitude');
+xticklabels(condLabels);
 
 figure('Name','Median bar plots');
 subplot(2,2,1);
-bar([nanmedian(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
-    nanmedian(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkN(deconv{2}.iscell==1),'all'); ...
-    nanmedian(deconv{3}.spkN(deconv{3}.iscell==0),'all'), nanmedian(deconv{3}.spkN(deconv{3}.iscell==1),'all')]);
+for ii = 1:nCond
+    yData(ii,1) = nanmedian(deconv{ii}.spkN(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmedian(deconv{ii}.spkN(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+xticklabels(condLabels);
 title('Number of spikes');
 subplot(2,2,2);
-bar([nanmedian(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
-    nanmedian(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkRate(deconv{2}.iscell==1),'all'); ...
-    nanmedian(deconv{3}.spkRate(deconv{3}.iscell==0),'all'), nanmedian(deconv{3}.spkRate(deconv{3}.iscell==1),'all')]);
+for ii = 1:nCond
+    yData(ii,1) = nanmedian(deconv{ii}.spkRate(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmedian(deconv{ii}.spkRate(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+xticklabels(condLabels);
 title('Firing rate (Hz)');
 subplot(2,2,3);
-bar([nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
-    nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all'); ...
-    nanmedian(deconv{3}.spkAmplitude(deconv{3}.iscell==0,:),'all'), nanmedian(deconv{3}.spkAmplitude(deconv{3}.iscell==1,:),'all')]);
+for ii = 1:nCond
+    yData(ii,1) = nanmedian(deconv{ii}.spkAmplitude(deconv{ii}.iscell==0),'all');
+    yData(ii,2) = nanmedian(deconv{ii}.spkAmplitude(deconv{ii}.iscell==1),'all');
+end
+bar(yData);
+xticklabels(condLabels);
 title('Spike amplitude');
 subplot(2,2,4);
-bar([nanmedian(newSpkN(deconv{1}.iscell==0,1),'all'), nanmedian(newSpkN(deconv{1}.iscell==1,1),'all');...
-    nanmedian(newSpkN(deconv{2}.iscell==0,2),'all'), nanmedian(newSpkN(deconv{2}.iscell==1,2),'all'); ...
-    nanmedian(newSpkN(deconv{3}.iscell==0,3),'all'), nanmedian(newSpkN(deconv{3}.iscell==1,3),'all')]);
-title('New spike number');
-
-elseif nCond == 2
-    
-    figure('Name','Mean bar plots');
-    subplot(2,2,1);
-    bar([nanmean(deconv{1}.dF(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.dF(deconv{1}.iscell==1,:),'all');...
-        nanmean(deconv{2}.dF(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.dF(deconv{2}.iscell==1,:),'all')]);
-    title('DF/F');
-    subplot(2,2,2);
-    bar([nanmean(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
-        nanmean(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkN(deconv{2}.iscell==1),'all')]);
-    title('Number of spikes');
-    subplot(2,2,3);
-    bar([nanmean(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmean(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
-        nanmean(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmean(deconv{2}.spkRate(deconv{2}.iscell==1),'all')]);
-    title('Firing rate (Hz)');
-    subplot(2,2,4);
-    bar([nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmean(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
-        nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmean(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all')]);
-    title('Spike amplitude');
-
-    figure('Name','Median bar plots');
-    subplot(2,2,1);
-    bar([nanmedian(deconv{1}.spkN(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkN(deconv{1}.iscell==1),'all');...
-        nanmedian(deconv{2}.spkN(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkN(deconv{2}.iscell==1),'all')]);
-    title('Number of spikes');
-    subplot(2,2,2);
-    bar([nanmedian(deconv{1}.spkRate(deconv{1}.iscell==0),'all'), nanmedian(deconv{1}.spkRate(deconv{1}.iscell==1),'all');...
-        nanmedian(deconv{2}.spkRate(deconv{2}.iscell==0),'all'), nanmedian(deconv{2}.spkRate(deconv{2}.iscell==1),'all')]);
-    title('Firing rate (Hz)');
-    subplot(2,2,3);
-    bar([nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==0,:),'all'), nanmedian(deconv{1}.spkAmplitude(deconv{1}.iscell==1,:),'all');...
-        nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==0,:),'all'), nanmedian(deconv{2}.spkAmplitude(deconv{2}.iscell==1,:),'all')]);
-    title('Spike amplitude');
-    subplot(2,2,4);
-    bar([nanmedian(newSpkN(deconv{1}.iscell==0,1),'all'), nanmedian(newSpkN(deconv{1}.iscell==1,1),'all');...
-        nanmedian(newSpkN(deconv{2}.iscell==0,2),'all'), nanmedian(newSpkN(deconv{2}.iscell==1,2),'all')]);
-    title('New spike number');
+for ii = 1:nCond
+    yData(ii,1) = nanmedian(newSpkN(deconv{ii}.iscell==0,ii),'all');
+    yData(ii,2) = nanmedian(newSpkN(deconv{ii}.iscell==1,ii),'all');
 end
+bar(yData);
+title('New spike number');
+xticklabels(condLabels);
+
 
 %
 % for ii = 1:1
@@ -181,7 +167,7 @@ end
 %     elseif ii == 3
 %         cells = [5,25,51,276];
 %     end
-% 
+%
 %     for nn = 1:size(deconv{ii}.dF,1)
 %         if any(nn==cells)
 %             subplot(8,2,pltIdx);
